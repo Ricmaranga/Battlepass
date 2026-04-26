@@ -1,0 +1,37 @@
+# Defines the active season, tier list, and rewards.
+# Rewards are lists of console commands; %player% is replaced with the player's name.
+
+season:
+  id: season-1
+  name: "&6Season 1"
+  start: "2026-04-01T00:00:00Z"
+  end:   "2026-07-01T00:00:00Z"
+
+# XP needed to advance from tier N to tier N+1.
+xp-per-tier: 1000
+
+tiers:
+  '1':
+    free:
+      - "give %player% diamond 1"
+    premium:
+      - "give %player% emerald 2"
+  '2':
+    free:
+      - "give %player% iron_ingot 16"
+    premium:
+      - "give %player% gold_ingot 8"
+  '3':
+    free: []
+    premium:
+      - "give %player% netherite_scrap 1"
+  '5':
+    free:
+      - "give %player% experience_bottle 8"
+    premium:
+      - "give %player% elytra 1"
+  '10':
+    free:
+      - "give %player% diamond_block 1"
+    premium:
+      - "give %player% netherite_ingot 1"

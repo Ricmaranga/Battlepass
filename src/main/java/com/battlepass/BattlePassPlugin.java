@@ -1,0 +1,127 @@
+package com.battlepass;
+
+import com.battlepass.command.BattlePassAdminCommand;
+import com.battlepass.command.BattlePassCommand;
+import com.battlepass.config.ChallengeConfig;
+import com.battlepass.config.Messages;
+import com.battlepass.config.PassConfig;
+import com.battlepass.gui.ChallengesGui;
+import com.battlepass.gui.GuiListener;
+import com.battlepass.gui.PassGui;
+import com.battlepass.listener.ObjectiveListener;
+import com.battlepass.listener.PlayerLifecycleListener;
+import com.battlepass.service.BattlePassService;
+import com.battlepass.service.ChallengeService;
+import com.battlepass.service.PlayTimeTracker;
+import com.battlepass.service.RewardService;
+import com.battlepass.service.SeasonService;
+import com.battlepass.storage.ChallengeProgressDao;
+import com.battlepass.storage.Database;
+import com.battlepass.storage.PlayerProgressDao;
+import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.sql.SQLException;
+
+public class BattlePassPlugin extends JavaPlugin {
+
+    private Database database;
+    private PassConfig passConfig;
+    private ChallengeConfig challengeConfig;
+    private Messages messages;
+    private BattlePassService battlePassService;
+    private ChallengeService challengeService;
+    private PlayTimeTracker playTimeTracker;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        saveResourceIfMissing("pass.yml");
+        saveResourceIfMissing("challenges.yml");
+
+        messages = new Messages();
+        messages.load(getConfig().getConfigurationSection("messages"));
+
+        passConfig = new PassConfig(new File(getDataFolder(), "pass.yml"));
+        passConfig.load();
+
+        challengeConfig = new ChallengeConfig(new File(getDataFolder(), "challenges.yml"));
+        challengeConfig.load();
+
+        String dbName = getConfig().getString("storage.file", "battlepass.db");
+        database = new Database(new File(getDataFolder(), dbName));
+        try {
+            database.open();
+        } catch (SQLException ex) {
+            getLogger().severe("Failed to open SQLite database: " + ex.getMessage());
+            Bukkit.getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        PlayerProgressDao progressDao = new PlayerProgressDao(database);
+        ChallengeProgressDao challengeDao = new ChallengeProgressDao(database);
+        SeasonService seasonService = new SeasonService(passConfig);
+        RewardService rewardService = new RewardService(this);
+        battlePassService = new BattlePassService(this, progressDao, passConfig, rewardService, messages);
+        challengeService = new ChallengeService(this, challengeConfig, challengeDao,
+                seasonService, battlePassService, messages);
+
+        PassGui passGui = new PassGui(battlePassService);
+        ChallengesGui challengesGui = new ChallengesGui(challengeService);
+
+        Bukkit.getPluginManager().registerEvents(
+                new PlayerLifecycleListener(this, battlePassService, challengeService), this);
+        Bukkit.getPluginManager().registerEvents(new ObjectiveListener(challengeService), this);
+        Bukkit.getPluginManager().registerEvents(new GuiListener(passGui), this);
+
+        registerCommand("battlepass", new BattlePassCommand(
+                battlePassService, seasonService, passGui, challengesGui, messages));
+        registerCommand("battlepassadmin", new BattlePassAdminCommand(this, battlePassService, messages));
+
+        playTimeTracker = new PlayTimeTracker(this, battlePassService, challengeService);
+        playTimeTracker.start();
+
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            battlePassService.loadOrCreate(p.getUniqueId());
+            challengeService.load(p.getUniqueId());
+        }
+
+        getLogger().info("BattlePass enabled. Active season: " + passConfig.season().displayName());
+    }
+
+    @Override
+    public void onDisable() {
+        if (playTimeTracker != null) playTimeTracker.stop();
+        if (battlePassService != null) battlePassService.saveAll();
+        if (challengeService != null) {
+            for (Player p : Bukkit.getOnlinePlayers()) challengeService.unload(p.getUniqueId());
+        }
+        if (database != null) database.close();
+    }
+
+    public void reloadAllConfigs() {
+        reloadConfig();
+        messages.load(getConfig().getConfigurationSection("messages"));
+        passConfig.load();
+        challengeConfig.load();
+        challengeService.rolloverAll();
+    }
+
+    private void registerCommand(String name, Object handler) {
+        PluginCommand command = getCommand(name);
+        if (command == null) {
+            getLogger().warning("Command not declared in plugin.yml: " + name);
+            return;
+        }
+        if (handler instanceof org.bukkit.command.CommandExecutor exec) command.setExecutor(exec);
+        if (handler instanceof org.bukkit.command.TabCompleter tab) command.setTabCompleter(tab);
+    }
+
+    private void saveResourceIfMissing(String resource) {
+        File f = new File(getDataFolder(), resource);
+        if (!f.exists()) saveResource(resource, false);
+    }
+}

@@ -1,0 +1,27 @@
+name: BattlePass
+version: ${version}
+main: com.battlepass.BattlePassPlugin
+api-version: '1.20'
+author: Battlepass
+description: Configurable battle pass system with seasons, tiers, free/premium tracks, and challenges.
+
+commands:
+  battlepass:
+    description: Open or interact with the battle pass.
+    usage: /<command> [open|claim|challenges|info]
+    aliases: [bp]
+  battlepassadmin:
+    description: Administer the battle pass.
+    usage: /<command> <reload|addxp|setxp|grantpremium|revokepremium|resetseason|info>
+    aliases: [bpadmin, bpa]
+
+permissions:
+  battlepass.use:
+    description: Grants access to the battle pass.
+    default: true
+  battlepass.premium:
+    description: Unlocks the premium reward track.
+    default: false
+  battlepass.admin:
+    description: Allows administering the battle pass.
+    default: op

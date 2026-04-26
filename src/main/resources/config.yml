@@ -1,0 +1,29 @@
+# BattlePass — main configuration.
+
+storage:
+  # SQLite database file, relative to this plugin's data folder.
+  file: battlepass.db
+
+xp:
+  # Battle pass XP awarded for each minute spent online. 0 disables.
+  per-minute: 0
+
+premium:
+  # Permission node that grants the premium track.
+  permission: battlepass.premium
+
+messages:
+  prefix: "&8[&6BP&8] &r"
+  no-permission: "&cYou don't have permission to do that."
+  not-a-player: "&cOnly players can run that."
+  reloaded: "&aBattle pass configuration reloaded."
+  xp-gained: "&7+&b{xp} &7battle pass XP."
+  tier-up: "&aYou reached tier &e{tier}&a!"
+  reward-claimed: "&aClaimed tier &e{tier} &a({track})."
+  reward-unavailable: "&cThat reward is not available."
+  reward-already-claimed: "&cYou already claimed that reward."
+  reward-locked: "&cYou need to reach tier {tier} first."
+  reward-premium-locked: "&cThat reward requires the premium pass."
+  challenge-completed: "&aChallenge complete: &e{name} &7(+{xp} XP)"
+  challenge-progress: "&7{name}&8: &f{progress}&7/&f{goal}"
+  no-active-season: "&cThere is no active battle pass season."

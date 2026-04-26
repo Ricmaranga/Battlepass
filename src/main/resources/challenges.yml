@@ -1,0 +1,51 @@
+# Challenge definitions. Each challenge grants battle pass XP when completed.
+#
+# period:    DAILY | WEEKLY | SEASON
+# objective.type:
+#   KILL_ENTITY        — target = entity type (e.g. ZOMBIE) or ANY
+#   BREAK_BLOCK        — target = material (e.g. STONE) or ANY
+#   PLACE_BLOCK        — target = material or ANY
+#   FISH_CAUGHT        — target = ANY
+#   CRAFT_ITEM         — target = material or ANY
+#   PLAY_TIME_MINUTES  — target = ANY (amount = minutes played)
+
+challenges:
+  daily-zombie-hunter:
+    name: "&aZombie Hunter"
+    description: "Kill 10 zombies"
+    period: DAILY
+    objective:
+      type: KILL_ENTITY
+      target: ZOMBIE
+      amount: 10
+    xp: 100
+
+  daily-stone-miner:
+    name: "&7Stone Miner"
+    description: "Mine 64 stone"
+    period: DAILY
+    objective:
+      type: BREAK_BLOCK
+      target: STONE
+      amount: 64
+    xp: 120
+
+  weekly-fisher:
+    name: "&bAngler"
+    description: "Catch 25 fish"
+    period: WEEKLY
+    objective:
+      type: FISH_CAUGHT
+      target: ANY
+      amount: 25
+    xp: 500
+
+  season-marathon:
+    name: "&dMarathon Player"
+    description: "Spend 600 minutes online"
+    period: SEASON
+    objective:
+      type: PLAY_TIME_MINUTES
+      target: ANY
+      amount: 600
+    xp: 2000

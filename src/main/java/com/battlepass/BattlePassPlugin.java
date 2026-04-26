@@ -8,6 +8,8 @@ import com.battlepass.config.PassConfig;
 import com.battlepass.gui.ChallengesGui;
 import com.battlepass.gui.GuiListener;
 import com.battlepass.gui.PassGui;
+import com.battlepass.integration.BattlePassPlaceholders;
+import com.battlepass.integration.EconomyHook;
 import com.battlepass.listener.ObjectiveListener;
 import com.battlepass.listener.PlayerLifecycleListener;
 import com.battlepass.service.BattlePassService;
@@ -35,6 +37,8 @@ public class BattlePassPlugin extends JavaPlugin {
     private BattlePassService battlePassService;
     private ChallengeService challengeService;
     private PlayTimeTracker playTimeTracker;
+    private EconomyHook economyHook;
+    private BattlePassPlaceholders placeholders;
 
     @Override
     public void onEnable() {
@@ -69,6 +73,9 @@ public class BattlePassPlugin extends JavaPlugin {
         challengeService = new ChallengeService(this, challengeConfig, challengeDao,
                 seasonService, battlePassService, messages);
 
+        economyHook = new EconomyHook(this);
+        economyHook.setup();
+
         PassGui passGui = new PassGui(battlePassService);
         ChallengesGui challengesGui = new ChallengesGui(challengeService);
 
@@ -78,11 +85,18 @@ public class BattlePassPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new GuiListener(passGui), this);
 
         registerCommand("battlepass", new BattlePassCommand(
-                battlePassService, seasonService, passGui, challengesGui, messages));
+                this, battlePassService, seasonService, passGui, challengesGui, messages, economyHook));
         registerCommand("battlepassadmin", new BattlePassAdminCommand(this, battlePassService, messages));
 
         playTimeTracker = new PlayTimeTracker(this, battlePassService, challengeService);
         playTimeTracker.start();
+
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            placeholders = new BattlePassPlaceholders(this, battlePassService, challengeService, seasonService);
+            if (placeholders.register()) {
+                getLogger().info("Registered PlaceholderAPI expansion 'battlepass'.");
+            }
+        }
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             battlePassService.loadOrCreate(p.getUniqueId());
@@ -95,6 +109,7 @@ public class BattlePassPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (playTimeTracker != null) playTimeTracker.stop();
+        if (placeholders != null) placeholders.unregister();
         if (battlePassService != null) battlePassService.saveAll();
         if (challengeService != null) {
             for (Player p : Bukkit.getOnlinePlayers()) challengeService.unload(p.getUniqueId());

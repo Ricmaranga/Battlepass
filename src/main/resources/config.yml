@@ -12,6 +12,11 @@ premium:
   # Permission node that grants the premium track.
   permission: battlepass.premium
 
+  # Lets players buy the premium pass with /bp buypremium. Requires Vault + an economy plugin.
+  purchase:
+    enabled: true
+    price: 1000.0
+
 messages:
   prefix: "&8[&6BP&8] &r"
   no-permission: "&cYou don't have permission to do that."
@@ -27,3 +32,8 @@ messages:
   challenge-completed: "&aChallenge complete: &e{name} &7(+{xp} XP)"
   challenge-progress: "&7{name}&8: &f{progress}&7/&f{goal}"
   no-active-season: "&cThere is no active battle pass season."
+  premium-purchase-disabled: "&cBuying the premium pass is disabled on this server."
+  premium-purchase-no-economy: "&cNo economy plugin is installed."
+  premium-purchase-already-owned: "&eYou already have the premium pass."
+  premium-purchase-insufficient-funds: "&cYou need {price} to buy the premium pass."
+  premium-purchase-success: "&aPremium pass unlocked for {price}."

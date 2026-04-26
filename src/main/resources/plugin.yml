@@ -4,6 +4,7 @@ main: com.battlepass.BattlePassPlugin
 api-version: '1.20'
 author: Battlepass
 description: Configurable battle pass system with seasons, tiers, free/premium tracks, and challenges.
+softdepend: [Vault, PlaceholderAPI]
 
 commands:
   battlepass:

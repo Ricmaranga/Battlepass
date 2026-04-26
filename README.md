@@ -10,6 +10,8 @@ A configurable Minecraft battle pass plugin for Paper/Spigot servers. Server adm
 - **Challenges** — daily, weekly, or season-long objectives that grant battle pass XP. Built-in objective types: kill mobs, break/place blocks, fish, craft items, play time.
 - **In-game GUI** — chest-menu UI showing tier progress and a separate menu for challenges with progress bars.
 - **SQLite storage** — zero-setup; player progress and reward claims persist across restarts.
+- **Vault integration** — when [Vault](https://www.spigotmc.org/resources/vault.34315/) and an economy plugin are installed, players can buy the premium pass with `/bp buypremium` (price configurable in `config.yml`).
+- **PlaceholderAPI integration** — when [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) is installed, the plugin registers `%battlepass_*%` placeholders for use in scoreboards, chat, etc.
 
 ## Build
 
@@ -33,6 +35,7 @@ The shaded plugin JAR lands in `build/libs/battlepass-<version>.jar`. Drop it in
 | `/bp challenges` | Open the challenges GUI |
 | `/bp claim <tier> [free\|premium]` | Claim a reward |
 | `/bp info` | Show your XP, tier, and premium status |
+| `/bp buypremium` | Buy the premium pass with in-game currency (requires Vault) |
 
 ### Admins (`battlepass.admin` — default OP)
 
@@ -100,6 +103,43 @@ Supported `objective.type` values: `KILL_ENTITY`, `BREAK_BLOCK`, `PLACE_BLOCK`, 
 | `battlepass.use` | true | Use the battle pass and open the GUI |
 | `battlepass.premium` | false | Unlocks the premium reward track |
 | `battlepass.admin` | op | Admin commands and `/bpadmin` |
+
+## Optional integrations
+
+The plugin **soft-depends** on Vault and PlaceholderAPI: if either is missing, the plugin still loads and the rest of the features keep working — only the relevant integration is skipped.
+
+### Vault (premium pass purchases)
+
+With Vault and an economy plugin (EssentialsX, CMI, etc.) installed, players can buy the premium pass:
+
+```yaml
+premium:
+  purchase:
+    enabled: true
+    price: 1000.0
+```
+
+`/bp buypremium` checks the configured price, withdraws it via Vault, and grants the premium track on success.
+
+### PlaceholderAPI
+
+The plugin registers an expansion with the identifier `battlepass`. Available placeholders:
+
+| Placeholder | Description |
+| --- | --- |
+| `%battlepass_tier%` | Player's current tier number |
+| `%battlepass_max_tier%` | Highest tier configured |
+| `%battlepass_xp%` | Total XP this season |
+| `%battlepass_xp_into_tier%` | XP earned into the current tier |
+| `%battlepass_xp_to_next%` | XP remaining to the next tier |
+| `%battlepass_xp_per_tier%` | XP needed per tier |
+| `%battlepass_premium%` | `true` / `false` |
+| `%battlepass_claimed_free%` | Number of free rewards claimed |
+| `%battlepass_claimed_premium%` | Number of premium rewards claimed |
+| `%battlepass_active_challenges%` | How many challenges the player has loaded |
+| `%battlepass_season_id%` | Active season id |
+| `%battlepass_season_name%` | Active season display name |
+| `%battlepass_season_active%` | `true` if the season is currently active |
 
 ## Storage
 

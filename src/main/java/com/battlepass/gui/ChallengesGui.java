@@ -1,76 +1,84 @@
 package com.battlepass.gui;
 
+import com.battlepass.config.GuiConfig;
 import com.battlepass.model.Challenge;
 import com.battlepass.model.ChallengeProgress;
 import com.battlepass.service.ChallengeService;
+import com.battlepass.util.TextUtil;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class ChallengesGui {
 
-    private static final int BAR_SEGMENTS = 20;
-
     private final ChallengeService challenges;
+    private final GuiConfig guiConfig;
 
-    public ChallengesGui(ChallengeService challenges) {
+    public ChallengesGui(ChallengeService challenges, GuiConfig guiConfig) {
         this.challenges = challenges;
+        this.guiConfig = guiConfig;
     }
 
     public void open(Player player) {
+        GuiConfig.ChallengeSection cfg = guiConfig.challenges();
+
         GuiHolder holder = new GuiHolder(GuiHolder.Kind.CHALLENGES, 0);
-        Inventory inv = Bukkit.createInventory(holder, 27, "§8Battle Pass Challenges");
+        Inventory inv = Bukkit.createInventory(holder, cfg.size(), TextUtil.color(cfg.title()));
         holder.setInventory(inv);
+
+        if (cfg.filler().enabled()) {
+            ItemStack filler = new ItemBuilder(cfg.filler().material()).name(cfg.filler().name()).build();
+            for (int s : cfg.filler().slots()) setSafe(inv, s, filler);
+        }
 
         Map<String, ChallengeProgress> progress = challenges.progressFor(player.getUniqueId());
         Map<String, Challenge> all = challenges.all();
+        List<Integer> slots = cfg.slots();
 
-        int slot = 0;
+        int i = 0;
         for (Challenge c : all.values()) {
-            if (slot >= 27) break;
-            ChallengeProgress p = progress.get(c.id());
-            inv.setItem(slot++, render(c, p));
+            if (i >= slots.size()) break;
+            int slot = slots.get(i++);
+            setSafe(inv, slot, render(c, progress.get(c.id()), cfg));
         }
 
         player.openInventory(inv);
     }
 
-    private ItemStack render(Challenge c, ChallengeProgress p) {
+    private ItemStack render(Challenge c, ChallengeProgress p, GuiConfig.ChallengeSection cfg) {
         int current = p == null ? 0 : p.progress();
-        boolean done = p != null && p.completed();
+        boolean completed = p != null && p.completed();
 
-        Material mat = switch (c.period()) {
-            case DAILY -> done ? Material.LIME_CONCRETE : Material.YELLOW_CONCRETE;
-            case WEEKLY -> done ? Material.LIME_CONCRETE : Material.LIGHT_BLUE_CONCRETE;
-            case SEASON -> done ? Material.LIME_CONCRETE : Material.MAGENTA_CONCRETE;
-        };
+        String state;
+        if (completed) state = "completed";
+        else state = c.period().name().toLowerCase(Locale.ROOT);
 
-        List<String> lore = new ArrayList<>();
-        lore.add("§7" + c.description());
-        lore.add("");
-        lore.add("§7Period: §f" + c.period().name().toLowerCase());
-        lore.add("§7Reward: §b+" + c.xp() + " XP");
-        lore.add("");
-        lore.add(progressBar(current, c.amount()));
-        lore.add("§7Progress: §f" + current + "§8/§f" + c.amount());
-        if (done) lore.add("§aCompleted");
+        IconTemplate template = cfg.icon(state);
+        if (template == null) template = cfg.icon("daily");
+        if (template == null) return null;
 
-        return new ItemBuilder(mat).name(c.name()).lore(lore).hideAttributes().build();
+        int percent = c.amount() <= 0 ? 100 : Math.min(100, (current * 100) / c.amount());
+        Map<String, String> ph = new HashMap<>();
+        ph.put("name", c.name());
+        ph.put("description", c.description());
+        ph.put("period", c.period().name().toLowerCase(Locale.ROOT));
+        ph.put("xp", String.valueOf(c.xp()));
+        ph.put("progress", String.valueOf(current));
+        ph.put("goal", String.valueOf(c.amount()));
+        ph.put("percent", String.valueOf(percent));
+        ph.put("progress_bar", cfg.progressBar().render(current, c.amount()));
+
+        return template.render(ph);
     }
 
-    private String progressBar(int current, int goal) {
-        int filled = goal <= 0 ? BAR_SEGMENTS : Math.min(BAR_SEGMENTS, (current * BAR_SEGMENTS) / goal);
-        StringBuilder sb = new StringBuilder("§8[");
-        for (int i = 0; i < BAR_SEGMENTS; i++) {
-            sb.append(i < filled ? "§a|" : "§7|");
-        }
-        sb.append("§8]");
-        return sb.toString();
+    private void setSafe(Inventory inv, int slot, ItemStack item) {
+        if (slot < 0 || slot >= inv.getSize() || item == null) return;
+        inv.setItem(slot, item);
     }
 }

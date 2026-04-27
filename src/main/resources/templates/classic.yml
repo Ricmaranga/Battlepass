@@ -1,0 +1,189 @@
+# Classic battle pass layout — three horizontal tracks of nine columns.
+#
+# Item templates support these fields:
+#   material:          Bukkit Material name (defaults to STONE if invalid)
+#   name:              display name; & color codes work
+#   lore:              list of lore lines; & color codes work
+#   custom-model-data: integer, optional, for resource pack icons
+#   glow:              true/false; renders the item enchanted-looking
+#
+# A lore line that is exactly "{rewards}" expands to one line per reward command.
+# Tier-indicator states are picked in this order:
+#   completed (tier < player) -> upcoming (tier > player) -> current (tier == player)
+#   with unlocked / locked as fallbacks.
+# Reward states: empty, claimed, available, locked, premium-locked.
+
+pass:
+  title: "&8{season_name} &7(Page {page}/{pages})"
+  size: 54
+  tiers-per-page: 9
+
+  slots:
+    tier-indicator: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    free-reward:    [9, 10, 11, 12, 13, 14, 15, 16, 17]
+    premium-reward: [27, 28, 29, 30, 31, 32, 33, 34, 35]
+
+  filler:
+    enabled: true
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+    slots: [18, 19, 20, 21, 22, 23, 24, 25, 26, 36, 37, 38, 39, 40, 41, 42, 43, 44, 46, 47, 48, 50, 51, 52]
+
+  buttons:
+    previous-page:
+      slot: 45
+      material: ARROW
+      name: "&ePrevious page"
+      lore: ["&7Click to go back"]
+    next-page:
+      slot: 53
+      material: ARROW
+      name: "&eNext page"
+      lore: ["&7Click for the next page"]
+    info:
+      slot: 49
+      material: NETHER_STAR
+      name: "&e{season_name}"
+      lore:
+        - "&7Player: &f{player}"
+        - "&7Tier: &f{tier}&8/&f{max_tier}"
+        - "&7XP: &f{xp_into}&8/&f{xp_per_tier}"
+        - "&7Premium: &f{premium}"
+
+  tier-indicator:
+    unlocked:
+      material: LIME_STAINED_GLASS_PANE
+      name: "&eTier {tier}"
+      lore: ["&aUnlocked"]
+    locked:
+      material: RED_STAINED_GLASS_PANE
+      name: "&eTier {tier}"
+      lore: ["&cLocked"]
+
+  free-reward:
+    empty:
+      material: BARRIER
+      name: "&8Tier {tier} &7• &fno reward"
+      lore: ["&7No reward configured"]
+    available:
+      material: PAPER
+      name: "&aFree &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aClick to claim"
+    claimed:
+      material: LIME_DYE
+      glow: true
+      name: "&aFree &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aAlready claimed"
+    locked:
+      material: GRAY_DYE
+      name: "&aFree &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&cReach tier {tier} to unlock"
+
+  premium-reward:
+    empty:
+      material: BARRIER
+      name: "&8Tier {tier} &7• &fno reward"
+      lore: ["&7No reward configured"]
+    available:
+      material: GOLD_INGOT
+      name: "&6Premium &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aClick to claim"
+    claimed:
+      material: LIME_DYE
+      glow: true
+      name: "&6Premium &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aAlready claimed"
+    locked:
+      material: GRAY_DYE
+      name: "&6Premium &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&cReach tier {tier} to unlock"
+    premium-locked:
+      material: GRAY_DYE
+      name: "&6Premium &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&ePremium track required"
+
+challenges:
+  title: "&8Battle Pass Challenges"
+  size: 27
+  slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+
+  filler:
+    enabled: false
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+    slots: []
+
+  progress-bar:
+    length: 20
+    filled: "&a|"
+    empty: "&7|"
+    prefix: "&8["
+    suffix: "&8]"
+
+  challenge:
+    daily:
+      material: YELLOW_CONCRETE
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fdaily"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    weekly:
+      material: LIGHT_BLUE_CONCRETE
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fweekly"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    season:
+      material: MAGENTA_CONCRETE
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fseason"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    completed:
+      material: LIME_CONCRETE
+      glow: true
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &f{period}"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&aCompleted!"

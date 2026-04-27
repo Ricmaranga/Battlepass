@@ -8,22 +8,20 @@ A configurable Minecraft battle pass plugin for Paper/Spigot servers. Server adm
 - **Tiers** — configure any number of tiers and the XP needed to advance. Each tier has free and premium reward tracks.
 - **Premium track** — granted by permission node (`battlepass.premium`) or per-player via `/bpadmin grantpremium`.
 - **Challenges** — daily, weekly, or season-long objectives that grant battle pass XP. Built-in objective types: kill mobs, break/place blocks, fish, craft items, play time.
-- **In-game GUI** — chest-menu UI showing tier progress and a separate menu for challenges with progress bars.
+- **In-game GUI** — chest-menu UI showing tier progress and a separate menu for challenges with progress bars. Fully customizable through GUI templates (see [GUI templates](#gui-templates)).
 - **SQLite storage** — zero-setup; player progress and reward claims persist across restarts.
 - **Vault integration** — when [Vault](https://www.spigotmc.org/resources/vault.34315/) and an economy plugin are installed, players can buy the premium pass with `/bp buypremium` (price configurable in `config.yml`).
 - **PlaceholderAPI integration** — when [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) is installed, the plugin registers `%battlepass_*%` placeholders for use in scoreboards, chat, etc.
 
 ## Build
 
-Requires JDK 17+.
+Requires JDK 17+ and Maven.
 
 ```bash
-./gradlew build
+mvn package
 ```
 
-The shaded plugin JAR lands in `build/libs/battlepass-<version>.jar`. Drop it into your server's `plugins/` directory.
-
-> If you don't yet have a Gradle wrapper, run `gradle wrapper` once with a local Gradle installation, or build with `gradle build`.
+The shaded plugin JAR lands in `target/battlepass-<version>.jar`. Drop it into your server's `plugins/` directory.
 
 ## Commands
 
@@ -41,7 +39,7 @@ The shaded plugin JAR lands in `build/libs/battlepass-<version>.jar`. Drop it in
 
 | Command | What it does |
 | --- | --- |
-| `/bpadmin reload` | Reload `config.yml`, `pass.yml`, `challenges.yml` |
+| `/bpadmin reload` | Reload `config.yml`, `pass.yml`, `challenges.yml`, and the active GUI template |
 | `/bpadmin addxp <player> <amount>` | Add XP to a player |
 | `/bpadmin setxp <player> <amount>` | Set a player's XP |
 | `/bpadmin grantpremium <player>` | Grant the premium track |
@@ -95,6 +93,35 @@ challenges:
 ```
 
 Supported `objective.type` values: `KILL_ENTITY`, `BREAK_BLOCK`, `PLACE_BLOCK`, `FISH_CAUGHT`, `CRAFT_ITEM`, `PLAY_TIME_MINUTES`. Use `target: ANY` to match any entity/material.
+
+## GUI templates
+
+Pick which look the battle pass GUI uses in `gui.yml`:
+
+```yaml
+template: classic   # or: train
+```
+
+Two templates ship in `templates/`:
+
+- **classic** — six-row chest with tier indicators, free track, and premium track laid out in horizontal rows. The familiar battle-pass look.
+- **train** — a minecart that travels along a rail. Each tier is a station; powered rails sit behind the player's current tier, plain rails sit ahead, and the minecart marks where the player is right now. Reward chests sit above and below the rail.
+
+Templates are plain YAML — open the chosen file in `templates/` to change inventory size, slot layouts, materials, names, lore, custom model data, and glow flags. To add your own template, drop a new YAML file into `templates/` and point `template:` at its filename (without `.yml`).
+
+Each item template exposes:
+
+| Field | Purpose |
+| --- | --- |
+| `material` | Bukkit material name |
+| `name` | Display name (`&` color codes supported) |
+| `lore` | List of lore lines (`&` color codes supported) |
+| `custom-model-data` | Integer for resource-pack icons |
+| `glow` | `true`/`false` to add an enchant glint |
+
+A lore line that is exactly `{rewards}` is expanded into one line per reward command for that tier.
+
+Tier indicators support state-aware icons: `completed`, `current`, `upcoming` (used by the train template), with a fallback to `unlocked`/`locked` (used by the classic template). Reward icons support: `available`, `claimed`, `locked`, `premium-locked`, `empty`.
 
 ## Permissions
 
@@ -154,14 +181,25 @@ Daily challenges use UTC midnight as their period boundary; weekly challenges us
 ## Layout
 
 ```
-src/main/java/com/battlepass/
-├── BattlePassPlugin.java       # plugin entrypoint
-├── command/                    # /bp and /bpadmin
-├── config/                     # YAML loaders
-├── gui/                        # chest-menu UIs
-├── listener/                   # join/quit + objective tracking
-├── model/                      # data classes
-├── service/                    # business logic
-├── storage/                    # SQLite + DAOs
-└── util/
+src/main/
+├── java/com/battlepass/
+│   ├── BattlePassPlugin.java   # plugin entrypoint
+│   ├── command/                # /bp and /bpadmin
+│   ├── config/                 # YAML loaders (incl. GuiConfig)
+│   ├── gui/                    # template-driven chest-menu UIs
+│   ├── integration/            # Vault and PlaceholderAPI hooks
+│   ├── listener/               # join/quit + objective tracking
+│   ├── model/                  # data classes
+│   ├── service/                # business logic
+│   ├── storage/                # SQLite + DAOs
+│   └── util/
+└── resources/
+    ├── plugin.yml
+    ├── config.yml
+    ├── pass.yml
+    ├── challenges.yml
+    ├── gui.yml                 # picks the active template
+    └── templates/              # bundled GUI templates
+        ├── classic.yml
+        └── train.yml
 ```

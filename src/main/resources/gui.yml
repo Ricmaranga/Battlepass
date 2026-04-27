@@ -1,0 +1,16 @@
+# Choose which GUI template the battle pass uses.
+#
+# Built-in templates (all live in the templates/ folder once the plugin has
+# started once and extracted them — copy any of them and edit freely):
+#
+#   classic — six-row chest with tier indicators, free track, and premium track
+#             arranged in horizontal rows. The familiar battle-pass look.
+#
+#   train   — a minecart that travels along a rail. Each tier is a station;
+#             completed stations show powered rails, the player's current
+#             tier shows the minecart, and upcoming tiers show plain rails.
+#             Reward chests sit above and below the rail.
+#
+# To add your own, drop a new YAML file into the templates/ folder and set
+# `template:` below to its filename (without the .yml extension).
+template: classic

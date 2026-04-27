@@ -3,6 +3,7 @@ package com.battlepass;
 import com.battlepass.command.BattlePassAdminCommand;
 import com.battlepass.command.BattlePassCommand;
 import com.battlepass.config.ChallengeConfig;
+import com.battlepass.config.GuiConfig;
 import com.battlepass.config.Messages;
 import com.battlepass.config.PassConfig;
 import com.battlepass.gui.ChallengesGui;
@@ -30,9 +31,12 @@ import java.sql.SQLException;
 
 public class BattlePassPlugin extends JavaPlugin {
 
+    private static final String[] BUILTIN_TEMPLATES = {"classic", "train"};
+
     private Database database;
     private PassConfig passConfig;
     private ChallengeConfig challengeConfig;
+    private GuiConfig guiConfig;
     private Messages messages;
     private BattlePassService battlePassService;
     private ChallengeService challengeService;
@@ -45,6 +49,10 @@ public class BattlePassPlugin extends JavaPlugin {
         saveDefaultConfig();
         saveResourceIfMissing("pass.yml");
         saveResourceIfMissing("challenges.yml");
+        saveResourceIfMissing("gui.yml");
+        for (String t : BUILTIN_TEMPLATES) {
+            saveResourceIfMissing("templates/" + t + ".yml");
+        }
 
         messages = new Messages();
         messages.load(getConfig().getConfigurationSection("messages"));
@@ -54,6 +62,9 @@ public class BattlePassPlugin extends JavaPlugin {
 
         challengeConfig = new ChallengeConfig(new File(getDataFolder(), "challenges.yml"));
         challengeConfig.load();
+
+        guiConfig = new GuiConfig(resolveTemplateFile());
+        guiConfig.load();
 
         String dbName = getConfig().getString("storage.file", "battlepass.db");
         database = new Database(new File(getDataFolder(), dbName));
@@ -76,8 +87,8 @@ public class BattlePassPlugin extends JavaPlugin {
         economyHook = new EconomyHook(this);
         economyHook.setup();
 
-        PassGui passGui = new PassGui(battlePassService);
-        ChallengesGui challengesGui = new ChallengesGui(challengeService);
+        PassGui passGui = new PassGui(battlePassService, guiConfig);
+        ChallengesGui challengesGui = new ChallengesGui(challengeService, guiConfig);
 
         Bukkit.getPluginManager().registerEvents(
                 new PlayerLifecycleListener(this, battlePassService, challengeService), this);
@@ -122,7 +133,27 @@ public class BattlePassPlugin extends JavaPlugin {
         messages.load(getConfig().getConfigurationSection("messages"));
         passConfig.load();
         challengeConfig.load();
+        guiConfig = new GuiConfig(resolveTemplateFile());
+        guiConfig.load();
         challengeService.rolloverAll();
+    }
+
+    private File resolveTemplateFile() {
+        File guiYml = new File(getDataFolder(), "gui.yml");
+        String templateName = "classic";
+        if (guiYml.exists()) {
+            String value = org.bukkit.configuration.file.YamlConfiguration
+                    .loadConfiguration(guiYml).getString("template", "classic");
+            if (value != null && !value.isBlank()) templateName = value.trim();
+        }
+        File templatesDir = new File(getDataFolder(), "templates");
+        File chosen = new File(templatesDir, templateName + ".yml");
+        if (!chosen.exists()) {
+            getLogger().warning("Template '" + templateName + "' not found in templates/, falling back to classic.");
+            chosen = new File(templatesDir, "classic.yml");
+        }
+        getLogger().info("Using GUI template: " + templateName);
+        return chosen;
     }
 
     private void registerCommand(String name, Object handler) {

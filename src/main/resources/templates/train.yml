@@ -1,0 +1,217 @@
+# Train layout — a minecart travels along a rail of tier stations.
+#
+# Row 0  : premium reward chests (top deck)
+# Row 1  : tier number signs (station nameplates)
+# Row 2  : the rail. Powered rails behind, minecart at current tier, plain rails ahead
+# Row 3  : free reward chests (ground level)
+# Row 4  : grass/ground decoration
+# Row 5  : navigation + season info
+#
+# The tier-indicator row uses these states (with fallbacks to unlocked/locked):
+#   completed — tier the player has already passed (powered rail)
+#   current   — tier the player is currently on (the minecart)
+#   upcoming  — tier the player has not reached yet (plain rail)
+
+pass:
+  title: "&8🚂 &6{season_name} &7• Tier {tier}/{max_tier}"
+  size: 54
+  tiers-per-page: 9
+
+  slots:
+    premium-reward: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    tier-label:     [9, 10, 11, 12, 13, 14, 15, 16, 17]
+    tier-indicator: [18, 19, 20, 21, 22, 23, 24, 25, 26]
+    free-reward:    [27, 28, 29, 30, 31, 32, 33, 34, 35]
+
+  filler:
+    enabled: true
+    material: GREEN_STAINED_GLASS_PANE
+    name: " "
+    slots: [36, 37, 38, 39, 40, 41, 42, 43, 44, 46, 47, 48, 50, 51, 52]
+
+  buttons:
+    previous-page:
+      slot: 45
+      material: SPECTRAL_ARROW
+      name: "&e◀ Previous station"
+      lore: ["&7Roll the train back"]
+    next-page:
+      slot: 53
+      material: SPECTRAL_ARROW
+      name: "&eNext station ▶"
+      lore: ["&7Roll the train forward"]
+    info:
+      slot: 49
+      material: CLOCK
+      name: "&6{season_name}"
+      lore:
+        - "&7Conductor: &f{player}"
+        - "&7Tier: &f{tier}&8/&f{max_tier}"
+        - "&7XP: &f{xp_into}&8/&f{xp_per_tier}"
+        - "&7Premium: &f{premium}"
+
+  tier-label:
+    completed:
+      material: OAK_SIGN
+      name: "&aStation {tier} ✔"
+      lore: ["&7Already visited"]
+    current:
+      material: BIRCH_SIGN
+      glow: true
+      name: "&eStation {tier} &6◀ YOU"
+      lore: ["&7You are here"]
+    upcoming:
+      material: DARK_OAK_SIGN
+      name: "&7Station {tier}"
+      lore: ["&8Not yet reached"]
+
+  tier-indicator:
+    completed:
+      material: POWERED_RAIL
+      name: "&aTier {tier}"
+      lore: ["&8Track behind the train"]
+    current:
+      material: MINECART
+      glow: true
+      name: "&6🚂 Tier {tier} &7• Current"
+      lore: ["&7You're riding here, conductor."]
+    upcoming:
+      material: RAIL
+      name: "&7Tier {tier}"
+      lore: ["&8Track ahead of the train"]
+    unlocked:
+      material: POWERED_RAIL
+      name: "&aTier {tier}"
+      lore: ["&7Unlocked"]
+    locked:
+      material: RAIL
+      name: "&7Tier {tier}"
+      lore: ["&8Locked"]
+
+  free-reward:
+    empty:
+      material: BARRIER
+      name: "&8Tier {tier} &7• &fno cargo"
+      lore: ["&7No reward configured"]
+    available:
+      material: CHEST
+      name: "&aFree cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aClick to load it onto your minecart"
+    claimed:
+      material: CHEST_MINECART
+      glow: true
+      name: "&aFree cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aAlready loaded"
+    locked:
+      material: BARREL
+      name: "&aFree cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&cReach Station {tier} first"
+
+  premium-reward:
+    empty:
+      material: BARRIER
+      name: "&8Tier {tier} &7• &fno cargo"
+      lore: ["&7No reward configured"]
+    available:
+      material: ENDER_CHEST
+      name: "&6Premium cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aClick to load it onto your minecart"
+    claimed:
+      material: HOPPER_MINECART
+      glow: true
+      name: "&6Premium cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&aAlready loaded"
+    locked:
+      material: SHULKER_BOX
+      name: "&6Premium cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&cReach Station {tier} first"
+    premium-locked:
+      material: TRAPPED_CHEST
+      name: "&6Premium cargo &7• &fTier {tier}"
+      lore:
+        - "{rewards}"
+        - ""
+        - "&eRequires a premium ticket"
+
+challenges:
+  title: "&8🚂 Battle Pass Tasks"
+  size: 27
+  slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+
+  filler:
+    enabled: false
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+    slots: []
+
+  progress-bar:
+    length: 20
+    filled: "&a▰"
+    empty: "&7▱"
+    prefix: "&8"
+    suffix: ""
+
+  challenge:
+    daily:
+      material: ACTIVATOR_RAIL
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fdaily"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    weekly:
+      material: DETECTOR_RAIL
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fweekly"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    season:
+      material: POWERED_RAIL
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &fseason"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&7Progress: &f{progress}&8/&f{goal} &8({percent}%)"
+    completed:
+      material: MINECART
+      glow: true
+      name: "{name}"
+      lore:
+        - "&7{description}"
+        - ""
+        - "&7Period: &f{period}"
+        - "&7Reward: &b+{xp} XP"
+        - ""
+        - "{progress_bar}"
+        - "&aCompleted!"

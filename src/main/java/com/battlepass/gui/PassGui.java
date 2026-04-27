@@ -1,145 +1,198 @@
 package com.battlepass.gui;
 
+import com.battlepass.config.GuiConfig;
 import com.battlepass.config.PassConfig;
 import com.battlepass.model.PlayerProgress;
 import com.battlepass.model.Reward;
 import com.battlepass.model.Tier;
 import com.battlepass.model.Track;
 import com.battlepass.service.BattlePassService;
+import com.battlepass.util.TextUtil;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class PassGui {
 
-    public static final int TIERS_PER_PAGE = 9;
-
     private final BattlePassService battlePass;
+    private final GuiConfig guiConfig;
 
-    public PassGui(BattlePassService battlePass) {
+    public PassGui(BattlePassService battlePass, GuiConfig guiConfig) {
         this.battlePass = battlePass;
+        this.guiConfig = guiConfig;
     }
 
     public void open(Player player, int page) {
-        PassConfig cfg = battlePass.passConfig();
-        List<Integer> tierNumbers = new ArrayList<>(cfg.tiers().keySet());
-        int totalPages = Math.max(1, (int) Math.ceil(tierNumbers.size() / (double) TIERS_PER_PAGE));
+        GuiConfig.PassSection cfg = guiConfig.pass();
+        PassConfig pass = battlePass.passConfig();
+        PlayerProgress progress = battlePass.loadOrCreate(player.getUniqueId());
+
+        List<Integer> tierNumbers = new ArrayList<>(pass.tiers().keySet());
+        int totalPages = Math.max(1, (int) Math.ceil(tierNumbers.size() / (double) cfg.tiersPerPage()));
         page = Math.max(0, Math.min(page, totalPages - 1));
 
+        int currentTier = progress.currentTier(pass.xpPerTier());
+        Map<String, String> base = basePlaceholders(player, progress, pass, page, totalPages, currentTier);
+
         GuiHolder holder = new GuiHolder(GuiHolder.Kind.PASS, page);
-        Inventory inv = Bukkit.createInventory(holder, 54,
-                "§8" + cfg.season().displayName() + " §7(Page " + (page + 1) + "/" + totalPages + ")");
+        Inventory inv = Bukkit.createInventory(holder, cfg.size(), TextUtil.color(applyAll(cfg.title(), base)));
         holder.setInventory(inv);
 
-        PlayerProgress progress = battlePass.loadOrCreate(player.getUniqueId());
-        int currentTier = progress.currentTier(cfg.xpPerTier());
-
-        ItemStack divider = new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(" ").build();
-        for (int i = 0; i < 9; i++) inv.setItem(36 + i, divider);
-
-        for (int col = 0; col < TIERS_PER_PAGE; col++) {
-            int idx = page * TIERS_PER_PAGE + col;
-            if (idx >= tierNumbers.size()) break;
-            int tierNum = tierNumbers.get(idx);
-            Tier tier = cfg.tier(tierNum);
-
-            inv.setItem(col, tierIcon(tierNum, currentTier));
-            inv.setItem(9 + col, rewardIcon(tier, Track.FREE, progress, currentTier));
-            inv.setItem(18 + col, trackLabel(Track.FREE));
-            inv.setItem(27 + col, rewardIcon(tier, Track.PREMIUM, progress, currentTier));
+        if (cfg.filler().enabled()) {
+            ItemStack filler = new ItemBuilder(cfg.filler().material()).name(cfg.filler().name()).build();
+            for (int s : cfg.filler().slots()) setSafe(inv, s, filler);
         }
 
-        inv.setItem(45, navButton(Material.ARROW, "§ePrevious page", page > 0));
-        inv.setItem(49, infoIcon(player, progress, cfg));
-        inv.setItem(53, navButton(Material.ARROW, "§eNext page", page < totalPages - 1));
+        int columns = cfg.tiersPerPage();
+        for (int col = 0; col < columns; col++) {
+            int idx = page * columns + col;
+            if (idx >= tierNumbers.size()) break;
+            int tierNum = tierNumbers.get(idx);
+            Tier tier = pass.tier(tierNum);
+
+            Map<String, String> tierPh = new HashMap<>(base);
+            tierPh.put("tier", String.valueOf(tierNum));
+            tierPh.put("current_tier", String.valueOf(currentTier));
+
+            String progressionState = progressionState(tierNum, currentTier);
+
+            setSafe(inv, slotAt(cfg.tierIndicatorSlots(), col),
+                    renderProgressionIcon(cfg.tierIndicator(), progressionState, tierPh));
+            setSafe(inv, slotAt(cfg.tierLabelSlots(), col),
+                    renderProgressionIcon(cfg.tierLabel(), progressionState, tierPh));
+            setSafe(inv, slotAt(cfg.freeRewardSlots(), col),
+                    renderReward(cfg, Track.FREE, tier, progress, currentTier, player, tierPh));
+            setSafe(inv, slotAt(cfg.premiumRewardSlots(), col),
+                    renderReward(cfg, Track.PREMIUM, tier, progress, currentTier, player, tierPh));
+        }
+
+        renderButton(inv, cfg.button("previous-page"), base, page > 0);
+        renderButton(inv, cfg.button("next-page"), base, page < totalPages - 1);
+        renderButton(inv, cfg.button("info"), base, true);
 
         player.openInventory(inv);
     }
 
     public void handleClick(Player player, int slot, int page) {
-        if (slot == 45) { open(player, page - 1); return; }
-        if (slot == 53) { open(player, page + 1); return; }
-        if (slot == 49) return;
+        GuiConfig.PassSection cfg = guiConfig.pass();
+        GuiConfig.ButtonDef prev = cfg.button("previous-page");
+        GuiConfig.ButtonDef next = cfg.button("next-page");
+        if (prev != null && slot == prev.slot()) { open(player, page - 1); return; }
+        if (next != null && slot == next.slot()) { open(player, page + 1); return; }
 
-        PassConfig cfg = battlePass.passConfig();
-        List<Integer> tierNumbers = new ArrayList<>(cfg.tiers().keySet());
+        int freeIdx = cfg.freeRewardSlots().indexOf(slot);
+        int premiumIdx = cfg.premiumRewardSlots().indexOf(slot);
+        Track track;
+        int col;
+        if (freeIdx >= 0) { track = Track.FREE; col = freeIdx; }
+        else if (premiumIdx >= 0) { track = Track.PREMIUM; col = premiumIdx; }
+        else return;
 
-        int col = slot % 9;
-        int row = slot / 9;
-        if (row != 1 && row != 3) return;
-
-        int idx = page * TIERS_PER_PAGE + col;
+        List<Integer> tierNumbers = new ArrayList<>(battlePass.passConfig().tiers().keySet());
+        int idx = page * cfg.tiersPerPage() + col;
         if (idx < 0 || idx >= tierNumbers.size()) return;
 
-        Track track = (row == 1) ? Track.FREE : Track.PREMIUM;
-        int tier = tierNumbers.get(idx);
-        battlePass.claim(player, tier, track);
+        battlePass.claim(player, tierNumbers.get(idx), track);
         open(player, page);
     }
 
-    private ItemStack tierIcon(int tier, int current) {
-        Material mat = (tier <= current) ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE;
-        return new ItemBuilder(mat).name("§eTier " + tier)
-                .lore(List.of(tier <= current ? "§aUnlocked" : "§cLocked"))
-                .build();
+    private Map<String, String> basePlaceholders(Player player, PlayerProgress progress, PassConfig pass,
+                                                 int page, int totalPages, int currentTier) {
+        int per = pass.xpPerTier();
+        Map<String, String> map = new HashMap<>();
+        map.put("season_id", pass.season().id());
+        map.put("season_name", pass.season().displayName());
+        map.put("player", player.getName());
+        map.put("page", String.valueOf(page + 1));
+        map.put("pages", String.valueOf(totalPages));
+        map.put("tier", String.valueOf(currentTier));
+        map.put("max_tier", String.valueOf(pass.maxTier()));
+        map.put("xp", String.valueOf(progress.xp()));
+        map.put("xp_into", String.valueOf(progress.xpIntoTier(per)));
+        map.put("xp_per_tier", String.valueOf(per));
+        map.put("xp_to_next", String.valueOf(per - progress.xpIntoTier(per)));
+        map.put("premium", progress.isPremium() ? "yes" : "no");
+        return map;
     }
 
-    private ItemStack rewardIcon(Tier tier, Track track, PlayerProgress progress, int currentTier) {
+    private String progressionState(int tier, int currentTier) {
+        if (tier < currentTier) return "completed";
+        if (tier == currentTier) return "current";
+        return "upcoming";
+    }
+
+    private ItemStack renderProgressionIcon(Map<String, IconTemplate> icons, String state,
+                                            Map<String, String> placeholders) {
+        if (icons.isEmpty()) return null;
+        IconTemplate template = icons.get(state);
+        if (template == null) {
+            template = icons.get(state.equals("upcoming") ? "locked" : "unlocked");
+        }
+        if (template == null) template = icons.values().iterator().next();
+        return template.render(placeholders);
+    }
+
+    private ItemStack renderReward(GuiConfig.PassSection cfg, Track track, Tier tier,
+                                   PlayerProgress progress, int currentTier, Player viewer,
+                                   Map<String, String> placeholders) {
         Reward reward = tier.reward(track);
         boolean unlocked = tier.number() <= currentTier;
         boolean claimed = progress.hasClaimed(tier.number(), track);
-        boolean empty = reward.isEmpty();
+        boolean premiumAccess = battlePass.canAccessPremium(viewer, progress);
 
-        Material mat;
-        if (empty) mat = Material.BARRIER;
-        else if (claimed) mat = Material.LIME_DYE;
-        else if (!unlocked) mat = Material.GRAY_DYE;
-        else mat = (track == Track.PREMIUM) ? Material.GOLD_INGOT : Material.PAPER;
+        String state;
+        if (reward.isEmpty()) state = "empty";
+        else if (claimed) state = "claimed";
+        else if (!unlocked) state = "locked";
+        else if (track == Track.PREMIUM && !premiumAccess) state = "premium-locked";
+        else state = "available";
 
-        List<String> lore = new ArrayList<>();
-        if (empty) lore.add("§7No reward");
-        else for (String c : reward.commands()) lore.add("§8• §7" + c);
-        lore.add("");
-        if (empty) lore.add("§8(empty)");
-        else if (claimed) lore.add("§aAlready claimed");
-        else if (!unlocked) lore.add("§cReach tier " + tier.number() + " to unlock");
-        else if (track == Track.PREMIUM && !progress.isPremium()) lore.add("§ePremium track required");
-        else lore.add("§aClick to claim");
+        Map<String, IconTemplate> icons = (track == Track.PREMIUM) ? cfg.premiumReward() : cfg.freeReward();
+        if (icons.isEmpty()) return null;
 
-        return new ItemBuilder(mat)
-                .name((track == Track.PREMIUM ? "§6Premium" : "§aFree") + " §7• §fTier " + tier.number())
-                .lore(lore)
-                .hideAttributes()
-                .build();
+        IconTemplate template = icons.get(state);
+        if (template == null) template = icons.get("available");
+        if (template == null) template = icons.values().iterator().next();
+
+        Map<String, String> ph = new HashMap<>(placeholders);
+        ph.put("track", track.name().toLowerCase());
+
+        Map<String, List<String>> lists = new HashMap<>();
+        List<String> rewardLines = new ArrayList<>();
+        for (String c : reward.commands()) rewardLines.add("§8• §7" + c);
+        lists.put("rewards", rewardLines);
+
+        return template.render(ph, lists);
     }
 
-    private ItemStack trackLabel(Track track) {
-        Material mat = track == Track.PREMIUM ? Material.GOLD_BLOCK : Material.IRON_BLOCK;
-        return new ItemBuilder(mat).name(track == Track.PREMIUM ? "§6Premium track" : "§aFree track").build();
+    private void renderButton(Inventory inv, GuiConfig.ButtonDef def, Map<String, String> placeholders,
+                              boolean visible) {
+        if (def == null || def.slot() < 0 || !visible) return;
+        setSafe(inv, def.slot(), def.icon().render(placeholders));
     }
 
-    private ItemStack navButton(Material mat, String name, boolean enabled) {
-        return new ItemBuilder(enabled ? mat : Material.GRAY_STAINED_GLASS_PANE)
-                .name(enabled ? name : "§7—")
-                .build();
+    private int slotAt(List<Integer> list, int index) {
+        if (list == null || index < 0 || index >= list.size()) return -1;
+        return list.get(index);
     }
 
-    private ItemStack infoIcon(Player player, PlayerProgress progress, PassConfig cfg) {
-        int tier = progress.currentTier(cfg.xpPerTier());
-        int into = progress.xpIntoTier(cfg.xpPerTier());
-        return new ItemBuilder(Material.NETHER_STAR)
-                .name("§e" + cfg.season().displayName())
-                .lore(List.of(
-                        "§7Player: §f" + player.getName(),
-                        "§7Tier: §f" + tier + "§8/§f" + cfg.maxTier(),
-                        "§7XP: §f" + into + "§8/§f" + cfg.xpPerTier(),
-                        "§7Premium: §f" + (progress.isPremium() ? "yes" : "no")
-                ))
-                .build();
+    private void setSafe(Inventory inv, int slot, ItemStack item) {
+        if (slot < 0 || slot >= inv.getSize() || item == null) return;
+        inv.setItem(slot, item);
+    }
+
+    private static String applyAll(String input, Map<String, String> placeholders) {
+        if (input == null) return "";
+        String out = input;
+        for (Map.Entry<String, String> e : placeholders.entrySet()) {
+            out = out.replace("{" + e.getKey() + "}", e.getValue() == null ? "" : e.getValue());
+        }
+        return out;
     }
 }

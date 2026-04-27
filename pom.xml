@@ -7,7 +7,7 @@
 
     <groupId>com.battlepass</groupId>
     <artifactId>battlepass</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
     <name>BattlePass</name>
     <description>Configurable battle pass system for Paper/Spigot servers.</description>

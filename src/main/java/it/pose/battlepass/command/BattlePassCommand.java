@@ -8,6 +8,7 @@ import it.pose.battlepass.model.PlayerProgress;
 import it.pose.battlepass.model.Track;
 import it.pose.battlepass.service.BattlePassService;
 import it.pose.battlepass.service.SeasonService;
+import it.pose.battlepass.util.TextUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -73,7 +74,7 @@ public class BattlePassCommand implements CommandExecutor, TabCompleter {
         int per = battlePass.passConfig().xpPerTier();
         int tier = p.currentTier(per);
         int into = p.xpIntoTier(per);
-        player.sendMessage(messages.prefix() + "§eSeason: §f" + battlePass.passConfig().season().displayName());
+        player.sendMessage(messages.prefix() + "§eSeason: §f" + TextUtil.color(battlePass.passConfig().season().displayName()));
         player.sendMessage(messages.prefix() + "§eTier: §f" + tier + "§7/§f" + battlePass.passConfig().maxTier()
                 + "  §eXP: §f" + into + "§7/§f" + per);
         player.sendMessage(messages.prefix() + "§ePremium: §f" + (p.isPremium() ? "yes" : "no"));

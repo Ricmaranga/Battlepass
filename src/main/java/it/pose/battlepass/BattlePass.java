@@ -21,6 +21,7 @@ import it.pose.battlepass.service.SeasonService;
 import it.pose.battlepass.storage.ChallengeProgressDao;
 import it.pose.battlepass.storage.Database;
 import it.pose.battlepass.storage.PlayerProgressDao;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -43,6 +44,9 @@ public class BattlePass extends JavaPlugin {
     private PlayTimeTracker playTimeTracker;
     private EconomyHook economyHook;
     private BattlePassPlaceholders placeholders;
+    private GuiConfig guiConfig;
+
+    private static final String[] BUILTIN_TEMPLATES = {"classic", "train"};
 
     @Override
     public void onEnable() {
@@ -53,6 +57,9 @@ public class BattlePass extends JavaPlugin {
         for (String t : BUILTIN_TEMPLATES) {
             saveResourceIfMissing("templates/" + t + ".yml");
         }
+
+        guiConfig = new GuiConfig(resolveTemplateFile());
+        guiConfig.load();
 
         messages = new Messages();
         messages.load(getConfig().getConfigurationSection("messages"));
@@ -87,6 +94,7 @@ public class BattlePass extends JavaPlugin {
         economyHook = new EconomyHook(this);
         economyHook.setup();
 
+
         PassGui passGui = new PassGui(battlePassService, guiConfig);
         ChallengesGui challengesGui = new ChallengesGui(challengeService, guiConfig);
 
@@ -113,6 +121,9 @@ public class BattlePass extends JavaPlugin {
             battlePassService.loadOrCreate(p.getUniqueId());
             challengeService.load(p.getUniqueId());
         }
+
+        int pluginId = 30983;
+        Metrics metrics = new Metrics(this, pluginId);
 
         getLogger().info("BattlePass enabled. Active season: " + passConfig.season().displayName());
     }
@@ -169,5 +180,23 @@ public class BattlePass extends JavaPlugin {
     private void saveResourceIfMissing(String resource) {
         File f = new File(getDataFolder(), resource);
         if (!f.exists()) saveResource(resource, false);
+    }
+
+    private File resolveTemplateFile() {
+        File guiYml = new File(getDataFolder(), "gui.yml");
+        String templateName = "classic";
+        if (guiYml.exists()) {
+            String value = org.bukkit.configuration.file.YamlConfiguration
+                    .loadConfiguration(guiYml).getString("template", "classic");
+            if (value != null && !value.isBlank()) templateName = value.trim();
+        }
+        File templatesDir = new File(getDataFolder(), "templates");
+        File chosen = new File(templatesDir, templateName + ".yml");
+        if (!chosen.exists()) {
+            getLogger().warning("Template '" + templateName + "' not found in templates/, falling back to classic.");
+            chosen = new File(templatesDir, "classic.yml");
+        }
+        getLogger().info("Using GUI template: " + templateName);
+        return chosen;
     }
 }

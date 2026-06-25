@@ -1,4 +1,4 @@
-.gradle/
+.maven/
 build/
 target/
 out/
